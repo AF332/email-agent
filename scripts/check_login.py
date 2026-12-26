@@ -1,10 +1,10 @@
 import imaplib
-from getpass import getpass
+import os
 
-address = input("Yahoo address: ")
-password = getpass("Password: ")
+address = os.environ["YAHOO_ADDRESS"]
+password = os.environ["YAHOO_APP_PASSWORD"]
 
 with imaplib.IMAP4_SSL("imap.mail.yahoo.com", 993) as mail:
     mail.login(address, password)
     status, data = mail.select("INBOX", readonly=True)
-    print(status, "message in inbox:", data[0].decode())
+    print(status, "messages in inbox:", data[0].decode())
