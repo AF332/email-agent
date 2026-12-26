@@ -24,8 +24,18 @@ A personal AI email triage agent in Python: it will sort my inbox each morning a
 
 `data/emails.csv` has these columns: `date`, `sender`, `subject`, `label`, `note`.
 
-Labels:
+## Labels
 
-- `action`: TODO
-- `read`: TODO
-- `bin`: TODO
+Label each email by what it needs when it arrives, not by what happens to it later.
+
+| Label | Definition | Examples | In the digest |
+|---|---|---|---|
+| `action` | I need to do or check something | Bill to pay, security alert, appointment to confirm | Top of the list |
+| `read` | Worth knowing, nothing to do | Parcel dispatched, order confirmation | Short summary |
+| `promo` | A genuine offer or deal | Shop sale, discount code | One line each |
+| `bin` | I would miss nothing by ignoring it | Spam, scams | Count only |
+
+### Rules for unclear emails
+
+- If unsure whether it is `action`, choose `action`.
+- A label never deletes an email. Only my explicit choice does.
