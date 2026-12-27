@@ -52,5 +52,5 @@ def classify(sender: str, subject: str) -> str:
         ],
         options={"temperature": 0},
     )
-    reply = response["message"]["content"].strip().lower()
+    reply = response["message"]["content"].strip().strip(".").lower()
     return reply if reply in LABELS else "action"
