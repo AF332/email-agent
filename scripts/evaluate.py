@@ -3,6 +3,7 @@ import csv
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from email_agent.classify import classify
 
 LABELS = ("action", "read", "promo", "bin")
 DATA_FILE = Path("data/emails.csv")
@@ -10,17 +11,16 @@ SCORES_FILE = Path("data/scores.csv")
 
 
 def predict(sender: str, subject: str) -> str:
-    """Label one email. This baseline calls everything "read".
-    
+    """Label one email using the local model.
+
     Args:
         sender: Sender of the email.
         subject: Subject line of the email.
-        
-    Returns:
-        One of the four labels.
-    """
-    return "read"
 
+    Returns:
+        One of the four labels. An unusable model reply becomes "action".
+    """
+    return classify(sender, subject)
 
 def load_emails(path: Path) -> list[dict[str, str]]:
     """Load the labelled emails and check every label.
