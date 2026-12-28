@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 import export_emails
+from email_agent import inbox
 
 HEADER = ["Date", "Sender", "Subject", "Label", "Note"]
 
@@ -139,7 +140,7 @@ def test_fetch_is_read_only_and_newest_first(monkeypatch: pytest.MonkeyPatch) ->
     Returns:
         None.
     """
-    monkeypatch.setattr(export_emails.imaplib, "IMAP4_SSL", FakeMail)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeMail)
     rows = export_emails.fetch_headers("a@example.com", "x", limit=2)
 
     assert [r[2] for r in rows] == ["'=Email 3", "'=Email 2"]
@@ -198,7 +199,7 @@ def test_main_saves_emails(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("YAHOO_ADDRESS", "a@example.com")
     monkeypatch.setenv("YAHOO_APP_PASSWORD", "x")
-    monkeypatch.setattr(export_emails.imaplib, "IMAP4_SSL", FakeMail)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeMail)
 
     export_emails.main()
 

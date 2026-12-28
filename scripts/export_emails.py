@@ -1,14 +1,17 @@
+"""Export recent email headers to a CSV file for labelling."""
 import csv
-import imaplib
 import os
 from email import message_from_bytes, policy
 
+from email_agent.inbox import HEADERS, connect
+
+
 def safe(value: object) -> str:
-    """Stops a spreadsheet running email text as a formula.
-    
+    """Stop a spreadsheet running email text as a formula.
+
     Args:
-        value (object): A header value, or None if the header is missing.
-        
+        value: A header value, or None if the header is missing.
+
     Returns:
         The value as text, prefixed with an apostrophe if it starts
         like a formula. Missing values become an empty string.
@@ -18,26 +21,24 @@ def safe(value: object) -> str:
 
 
 def fetch_headers(address: str, password: str, limit: int = 100) -> list[list[str]]:
-    """Read date, sender and subject of recent emials without changing them.
-    
+    """Read date, sender and subject of recent emails without changing them.
+
     Args:
-        address (str): Dull Yahoo email address.
-        password (str): Yahoo app password.
-        limit (int): Maximum number of emails to read. Must be at least 1.
-        
+        address: Full Yahoo email address.
+        password: Yahoo app password.
+        limit: Maximum number of emails to read. Must be at least 1.
+
     Returns:
         One [date, sender, subject] list per email, newest first.
-        
+
     Raises:
-        imaplib.IMAP4.error: If the login or IMAP command fails.
+        imaplib.IMAP4.error: If the login or an IMAP command fails.
     """
-    with imaplib.IMAP4_SSL("imap.mail.yahoo.com", 993) as mail:
-        mail.login(address, password)
-        mail.select("INBOX", readonly=True)
+    with connect(address, password) as mail:
         _, data = mail.search(None, "ALL")
         rows = []
         for email_id in reversed(data[0].split()[-limit:]):
-            _, parts = mail.fetch(email_id, "BODY.PEEK[HEADER.FIELDS (DATE FROM SUBJECT)]")
+            _, parts = mail.fetch(email_id, HEADERS)
             msg = message_from_bytes(parts[0][1], policy=policy.default)
             rows.append([safe(msg["date"]), safe(msg["from"]), safe(msg["subject"])])
         return rows
@@ -45,11 +46,11 @@ def fetch_headers(address: str, password: str, limit: int = 100) -> list[list[st
 
 def write_csv(rows: list[list[str]], path: str) -> None:
     """Write email rows to a new CSV with empty label and note columns.
-    
+
     Args:
         rows: [date, sender, subject] lists.
         path: Where to create the CSV file.
-        
+
     Returns:
         None. The result is the file on disk.
 
@@ -64,10 +65,9 @@ def write_csv(rows: list[list[str]], path: str) -> None:
 
 def main() -> None:
     """Export recent email headers to data/emails.csv.
-    
-    Args:
-        None. Reads YAHOO_ADDRESS and YAHOO_APP_PASSWORD from environment variables.
-        
+
+    Reads YAHOO_ADDRESS and YAHOO_APP_PASSWORD from environment variables.
+
     Returns:
         None. Creates the CSV and prints how many emails were saved.
     """
