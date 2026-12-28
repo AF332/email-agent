@@ -7,8 +7,11 @@ from email import policy
 from email.parser import BytesParser
 from pathlib import Path
 
+from email_agent.body import extract_body
+
 HOST = "imap.mail.yahoo.com"
 HEADERS = "(BODY.PEEK[HEADER.FIELDS (DATE FROM SUBJECT)])"
+MESSAGE = "(BODY.PEEK[])"  # the whole email; PEEK keeps it unread
 
 
 @contextmanager
@@ -64,7 +67,7 @@ def save_state(path: Path, state: dict) -> None:
 def fetch_new(
     address: str, password: str, state: dict, limit: int = 100
 ) -> tuple[list[dict], dict]:
-    """Fetch the headers of emails that arrived since the last run.
+    """Fetch the emails that arrived since the last run.
 
     The first run returns the newest emails. Later runs return the oldest
     unseen ones first, so nothing is skipped if there are more than limit.
@@ -76,7 +79,7 @@ def fetch_new(
         limit: Most emails to return in one run.
 
     Returns:
-        A list of emails (date, sender, subject) and the new state.
+        A list of emails (date, sender, subject, body) and the new state.
     """
     with connect(address, password) as mail:
         uidvalidity = mail.response("UIDVALIDITY")[1][0].decode()
@@ -96,7 +99,7 @@ def fetch_new(
 
         emails = []
         for uid in uids:
-            status, parts = mail.uid("FETCH", str(uid), HEADERS)
+            status, parts = mail.uid("FETCH", str(uid), MESSAGE)
             if status != "OK":
                 raise RuntimeError("Could not fetch an email")
             message = BytesParser(policy=policy.default).parsebytes(parts[0][1])
@@ -105,6 +108,7 @@ def fetch_new(
                     "Date": str(message["Date"] or ""),
                     "Sender": str(message["From"] or ""),
                     "Subject": str(message["Subject"] or ""),
+                    "Body": extract_body(message),
                 }
             )
 

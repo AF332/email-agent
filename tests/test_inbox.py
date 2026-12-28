@@ -221,4 +221,6 @@ def test_script_remembers_position(
     script.main()
     script.main()
 
-    assert capsys.readouterr().out == "New emails: 2\nNew emails: 0\n"
+    assert capsys.readouterr().out == (
+        "New emails: 2\nWith body text: 0\nNew emails: 0\nWith body text: 0\n"
+    )
