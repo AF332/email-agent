@@ -15,12 +15,13 @@ class FakeMail:
 
     last = None
 
-    def __init__(self, host: str, port: int) -> None:
+    def __init__(self, host: str, port: int, timeout: float) -> None:
         """Remember this connection so a test can inspect it.
 
         Args:
             host: Server name.
             port: Server port.
+            timeout: Seconds to wait.
 
         Returns:
             None.

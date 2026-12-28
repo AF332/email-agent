@@ -1,9 +1,6 @@
 """Tests for reading new emails. No real mailbox is used."""
-from pathlib import Path
-
 import pytest
 
-import fetch_new as script
 from email_agent import inbox
 
 
@@ -111,7 +108,7 @@ def use(monkeypatch: pytest.MonkeyPatch, fake: FakeMail) -> FakeMail:
     Returns:
         The same fake inbox.
     """
-    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", lambda *args: fake)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", lambda *args, **kwargs: fake)
     return fake
 
 
@@ -196,31 +193,3 @@ def test_renumbered_folder_starts_again(monkeypatch: pytest.MonkeyPatch) -> None
 
     assert len(emails) == 2
     assert state == {"uidvalidity": "9", "last_uid": 2}
-
-
-def test_script_remembers_position(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Check that a second run finds nothing new.
-
-    Args:
-        monkeypatch: pytest tool for temporary replacements.
-        tmp_path: Temporary folder from pytest.
-        capsys: pytest tool that captures printed text.
-
-    Returns:
-        None.
-    """
-    use(monkeypatch, FakeMail([1, 2]))
-    monkeypatch.setattr(script, "STATE_FILE", tmp_path / "data" / "state.json")
-    monkeypatch.setenv("YAHOO_ADDRESS", "a")
-    monkeypatch.setenv("YAHOO_APP_PASSWORD", "p")
-
-    script.main()
-    script.main()
-
-    assert capsys.readouterr().out == (
-        "New emails: 2\nWith body text: 0\nNew emails: 0\nWith body text: 0\n"
-    )

@@ -10,6 +10,7 @@ from pathlib import Path
 from email_agent.body import extract_body
 
 HOST = "imap.mail.yahoo.com"
+TIMEOUT = 30  # seconds to wait before giving up on Yahoo
 HEADERS = "(BODY.PEEK[HEADER.FIELDS (DATE FROM SUBJECT)])"
 MESSAGE = "(BODY.PEEK[])"  # the whole email; PEEK keeps it unread
 
@@ -28,7 +29,7 @@ def connect(address: str, password: str) -> Iterator[imaplib.IMAP4_SSL]:
     Raises:
         RuntimeError: If the inbox cannot be opened.
     """
-    with imaplib.IMAP4_SSL(HOST, 993) as mail:
+    with imaplib.IMAP4_SSL(HOST, 993, timeout=TIMEOUT) as mail:
         mail.login(address, password)
         status, _ = mail.select("INBOX", readonly=True)
         if status != "OK":
