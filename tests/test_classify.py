@@ -80,3 +80,24 @@ def test_model_receives_the_email(monkeypatch: pytest.MonkeyPatch) -> None:
     assert system["content"] == module.PROMPT
     assert "shop@example.com" in user["content"]
     assert "Big sale" in user["content"]
+
+
+@pytest.mark.parametrize(
+    "subject", ["Changes to Your Rent PAYMENT DETAILS", "Bank Detail Change"]
+)
+def test_payment_changes_are_always_action(
+    monkeypatch: pytest.MonkeyPatch, subject: str
+) -> None:
+    """Check that payment detail emails are action without using the model.
+
+    Args:
+        monkeypatch: pytest tool for temporary replacements.
+        subject: Subject containing one of the money phrases.
+
+    Returns:
+        None.
+    """
+    calls = fake_reply(monkeypatch, "bin")
+
+    assert module.classify("a@example.com", subject) == "action"
+    assert calls == []
