@@ -1,12 +1,15 @@
-"""Label an email using a local model, with a safety rule for payment changes."""
-import os
+"""Label an email using a model, with a safety rule for payment changes."""
+import logging
+from collections.abc import Callable
 
-import ollama
+from email_agent.model import ModelTimeout, ask_ollama
 
 LABELS = ("action", "read", "promo", "bin")
 
 # Subjects containing these are always action, whatever the model thinks.
 MONEY_PHRASES = ("payment details", "bank detail")
+
+log = logging.getLogger("email_agent")
 
 PROMPT = """
 You sort one email from a personal inbox. You see only its sender
@@ -38,30 +41,47 @@ Reply with one word only: action, read, promo or bin.
 """
 
 
-def classify(sender: str, subject: str) -> str:
+def classify(
+    sender: str,
+    subject: str,
+    ask: Callable[[str, str], str] = ask_ollama,
+    attempts: int = 2,
+) -> str:
     """Label one email.
 
-    Subjects mentioning payment or bank details are labelled action
-    without asking the model. Everything else goes to the local model.
+    Payment and bank detail subjects are action without asking the model.
+    If the model gives no usable answer the email is labelled action, so it
+    is shown to you rather than hidden.
 
     Args:
         sender: Who the email is from.
         subject: The email's subject line.
+        ask: Function that takes (instructions, email text) and returns a
+            reply. Pass another one to use a different model.
+        attempts: Most times to try after timeouts.
 
     Returns:
-        One of action, read, promo or bin. Unusable model replies
-        become action.
+        One of action, read, promo or bin.
+
+    Raises:
+        ModelUnavailable: If the model cannot be used at all.
     """
     if any(phrase in subject.lower() for phrase in MONEY_PHRASES):
         return "action"
 
-    response = ollama.chat(
-        model=os.environ["OLLAMA_MODEL"],
-        messages=[
-            {"role": "system", "content": PROMPT},
-            {"role": "user", "content": f"Sender: {sender}\nSubject: {subject}"},
-        ],
-        options={"temperature": 0},
-    )
-    reply = response["message"]["content"].strip().strip(".").lower()
-    return reply if reply in LABELS else "action"
+    email_text = f"Sender: {sender}\nSubject: {subject}"
+    for attempt in range(1, attempts + 1):
+        try:
+            reply = ask(PROMPT, email_text)
+        except ModelTimeout:
+            log.warning("Model timed out, try %d of %d", attempt, attempts)
+            continue
+
+        label = reply.strip(" \t\r\n.*\"'`").lower()
+        if label in LABELS:
+            return label
+        # Never log the reply: it can repeat private email text.
+        log.warning("Model reply was not a label")
+        return "action"
+
+    return "action"
